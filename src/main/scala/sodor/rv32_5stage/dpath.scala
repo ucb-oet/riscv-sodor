@@ -388,9 +388,9 @@ class DatPath(implicit val p: Parameters, val conf: SodorCoreParams) extends Mod
    }
 
    // A hazard holds the instruction in Decode behind the one in Execute: with full bypassing, a load whose result
-   // it reads, or a CSR instruction. One event per run of the stall.
-   val dec_stall_begins = Utils.rising(io.ctl.dec_stall && dec_reg_valid)
-   when (dec_stall_begins)
+   // it reads, or a CSR instruction. One event in every cycle of the stall; a stall lasts beyond its first cycle only
+   // while the full stall holds Execute too.
+   when (io.ctl.dec_stall && dec_reg_valid)
    {
       val waiting = instructionIn(Stage.Decode)
       val blocker = instructionIn(Stage.Execute)
@@ -528,10 +528,9 @@ class DatPath(implicit val p: Parameters, val conf: SodorCoreParams) extends Mod
                   (mem_reg_ctrl_wb_sel === WB_CSR) -> csr.io.rw.rdata
                   ))
 
-   // The instruction in Memory waits for the data memory, holding the whole pipeline. One event per wait. A
-   // misaligned access raises the full stall too, but it traps instead.
-   val mem_wait_begins = Utils.rising(io.ctl.full_stall && mem_reg_valid && !io.ctl.mem_exception)
-   when (mem_wait_begins)
+   // The instruction in Memory waits for the data memory, holding the whole pipeline. One event in every cycle of the
+   // wait. A misaligned access raises the full stall too, but it traps instead.
+   when (io.ctl.full_stall && mem_reg_valid && !io.ctl.mem_exception)
    {
       val i = instructionIn(Stage.Memory)
       i.event("mem_wait") { i.blocked() }
