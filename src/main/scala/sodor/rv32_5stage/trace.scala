@@ -8,13 +8,14 @@ import chisel3._
 
 import eventtrace.EventTrace
 
-// EventTrace: what the five-stage core records in configs that trace, each instruction from Decode until it retires or
-// is killed.
+// EventTrace: what the five-stage core records in configs that trace, each instruction from its last cycle in Fetch
+// until it retires or is killed.
 object SodorTrace
 {
    // Where an instruction is. Sodor keeps it implicit in its pipeline registers.
    object Stage extends ChiselEnum
    {
+      val Fetch     = Value  // the create event's cycle, as the view names it; no event assigns it
       val Decode    = Value
       val Execute   = Value
       val Memory    = Value
